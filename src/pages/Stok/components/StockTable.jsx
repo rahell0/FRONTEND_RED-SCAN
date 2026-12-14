@@ -58,6 +58,44 @@ export default function StockTable({
     filteredStock.length
   );
 
+  // Mengatur nomor halaman yang terlihat
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from(
+        { length: totalPages },
+        (_, index) => index + 1
+      );
+    }
+
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, 'ellipsis-next', totalPages];
+    }
+
+    if (currentPage >= totalPages - 3) {
+      return [
+        1,
+        'ellipsis-prev',
+        totalPages - 4,
+        totalPages - 3,
+        totalPages - 2,
+        totalPages - 1,
+        totalPages,
+      ];
+    }
+
+    return [
+      1,
+      'ellipsis-prev',
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      'ellipsis-next',
+      totalPages,
+    ];
+  };
+
+  const pageNumbers = getPageNumbers();
+
   // Kembali ke halaman pertama ketika filter atau pencarian berubah
   useEffect(() => {
     setCurrentPage(1);
@@ -69,6 +107,13 @@ export default function StockTable({
       setCurrentPage(totalPages);
     }
   }, [currentPage, totalPages]);
+
+  // Klik titik-titik untuk melompat 3 halaman
+  const handleEllipsisClick = (direction) => {
+    setCurrentPage((current) =>
+      Math.max(1, Math.min(totalPages, current + direction * 3))
+    );
+  };
 
   // ==========================================
   // MENUTUP MENU AKSI DENGAN ESCAPE
@@ -301,43 +346,84 @@ export default function StockTable({
         </p>
 
         {totalPages > 1 && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+
+            {/* Tombol sebelumnya */}
             <button
               type="button"
               disabled={currentPage === 1}
-              onClick={() => setCurrentPage((page) => page - 1)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() =>
+                setCurrentPage((page) => Math.max(1, page - 1))
+              }
               aria-label="Halaman sebelumnya"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={19} />
             </button>
 
-            {Array.from(
-              { length: totalPages },
-              (_, index) => index + 1
-            ).map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={`h-9 min-w-9 rounded-lg px-3 text-sm font-semibold transition ${
-                  currentPage === page
-                    ? 'bg-[#402719] text-white'
-                    : 'border border-gray-200 text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                {page}
-              </button>
-            ))}
+            {/* Nomor halaman dan titik-titik */}
+            {pageNumbers.map((page, index) => {
+              if (
+                page === 'ellipsis-next' ||
+                page === 'ellipsis-prev' ||
+                page === 'ellipsis'
+              ) {
+                const direction =
+                  page === 'ellipsis-prev' ||
+                  (page === 'ellipsis' && index < pageNumbers.length / 2)
+                    ? -1
+                    : 1;
 
+                return (
+                  <button
+                    key={`ellipsis-${index}`}
+                    type="button"
+                    onClick={() => handleEllipsisClick(direction)}
+                    aria-label={
+                      direction === 1
+                        ? 'Lompat 3 halaman berikutnya'
+                        : 'Lompat 3 halaman sebelumnya'
+                    }
+                    title="Klik untuk melompat 3 halaman"
+                    className="flex h-9 min-w-8 items-center justify-center rounded-full px-2 text-sm text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                  >
+                    ...
+                  </button>
+                );
+              }
+
+              return (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => setCurrentPage(page)}
+                  aria-current={
+                    currentPage === page ? 'page' : undefined
+                  }
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold transition ${
+                    currentPage === page
+                      ? 'border border-[#A9A3F5] bg-[#DCD9FF] text-[#5146A5]'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  {page}
+                </button>
+              );
+            })}
+
+            {/* Tombol berikutnya */}
             <button
               type="button"
               disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage((page) => page + 1)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() =>
+                setCurrentPage((page) =>
+                  Math.min(totalPages, page + 1)
+                )
+              }
               aria-label="Halaman berikutnya"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={19} />
             </button>
           </div>
         )}

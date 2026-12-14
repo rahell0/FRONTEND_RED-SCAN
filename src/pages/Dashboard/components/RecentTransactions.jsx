@@ -76,10 +76,12 @@ export default function RecentTransactions({
     startIndex + ITEMS_PER_PAGE
   );
 
+  // Kembali ke halaman pertama ketika pencarian berubah
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
 
+  // Menjaga halaman tetap valid ketika jumlah transaksi berubah
   useEffect(() => {
     if (currentPage > totalPages) {
       setCurrentPage(totalPages);
@@ -94,8 +96,62 @@ export default function RecentTransactions({
     transactions.length
   );
 
+  // Mengatur nomor halaman dan tombol titik-titik
+  const getPageNumbers = () => {
+  if (totalPages <= 5) {
+    return Array.from(
+      { length: totalPages },
+      (_, index) => index + 1
+    );
+  }
+
+  // Halaman 1, 2, dan 3
+  if (currentPage <= 3) {
+    return [1, 2, 3, 4, 'ellipsis-next', totalPages];
+  }
+
+  // Halaman-halaman terakhir
+  if (currentPage >= totalPages - 2) {
+    return [
+      1,
+      'ellipsis-prev',
+      totalPages - 3,
+      totalPages - 2,
+      totalPages - 1,
+      totalPages,
+    ];
+  }
+
+  // Halaman tengah
+  return [
+    1,
+    'ellipsis-prev',
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    'ellipsis-next',
+    totalPages,
+  ];
+};
+
+const pageNumbers = getPageNumbers();
+
+  // Fungsi untuk melompat melalui tombol titik-titik
+  const handleEllipsisClick = (direction) => {
+    setCurrentPage((current) =>
+      Math.max(
+        1,
+        Math.min(
+          totalPages,
+          current + direction * 3
+        )
+      )
+    );
+  };
+
   return (
     <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-gray-100 p-5 md:flex-row md:items-center md:justify-between">
         <div>
@@ -121,7 +177,10 @@ export default function RecentTransactions({
       {/* Search */}
       <div className="flex flex-col gap-3 p-5 sm:flex-row">
         <div className="flex flex-1 items-center gap-2 rounded-xl border border-gray-200 px-3">
-          <Search size={18} className="shrink-0 text-gray-400" />
+          <Search
+            size={18}
+            className="shrink-0 text-gray-400"
+          />
 
           <input
             type="text"
@@ -281,13 +340,16 @@ export default function RecentTransactions({
               </tr>
             )}
 
-            {/* Menjaga tinggi tabel tetap sama pada halaman terakhir */}
+            {/* Menjaga tinggi tabel tetap sama */}
             {visibleTransactions.length > 0 &&
               visibleTransactions.length < ITEMS_PER_PAGE &&
               Array.from({
                 length: ITEMS_PER_PAGE - visibleTransactions.length,
               }).map((_, index) => (
-                <tr key={`empty-${index}`} className="h-[65px]">
+                <tr
+                  key={`empty-${index}`}
+                  className="h-[65px]"
+                >
                   <td colSpan={5} className="px-5 py-4">
                     &nbsp;
                   </td>
@@ -299,6 +361,7 @@ export default function RecentTransactions({
 
       {/* Pagination */}
       <div className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+
         <p className="text-xs text-gray-400">
           Menampilkan {startNumber}-{endNumber} dari{' '}
           {transactions.length} transaksi.
@@ -306,36 +369,75 @@ export default function RecentTransactions({
 
         {transactions.length > ITEMS_PER_PAGE && (
           <div className="flex items-center justify-center gap-1">
+
+            {/* Previous */}
             <button
               type="button"
               onClick={() =>
-                setCurrentPage((page) => Math.max(1, page - 1))
+                setCurrentPage((page) =>
+                  Math.max(1, page - 1)
+                )
               }
               disabled={currentPage === 1}
               aria-label="Halaman sebelumnya"
-              className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={18} />
             </button>
 
-            {Array.from(
-              { length: totalPages },
-              (_, index) => index + 1
-            ).map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={`min-w-9 rounded-lg px-3 py-2 text-sm transition ${
-                  currentPage === page
-                    ? 'bg-emerald-600 font-semibold text-white'
-                    : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                {page}
-              </button>
-            ))}
+            {/* Nomor halaman */}
+            {pageNumbers.map((page) => {
 
+              // Tombol titik-titik yang bisa diklik
+              if (
+                page === 'ellipsis-next' ||
+                page === 'ellipsis-prev'
+              ) {
+                const direction =
+                  page === 'ellipsis-next' ? 1 : -1;
+
+                return (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() =>
+                      handleEllipsisClick(direction)
+                    }
+                    aria-label={
+                      direction === 1
+                        ? 'Lompat 3 halaman berikutnya'
+                        : 'Lompat 3 halaman sebelumnya'
+                    }
+                    title="Klik untuk melompat halaman"
+                    className="flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                  >
+                    ...
+                  </button>
+                );
+              }
+
+              // Tombol angka halaman
+              return (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => setCurrentPage(page)}
+                  aria-label={`Halaman ${page}`}
+                  aria-current={
+                    currentPage === page ? 'page' : undefined
+                  }
+                  className={`flex h-9 min-w-9 items-center justify-center rounded-full px-3 text-sm transition ${
+                    currentPage === page
+                      ? 'border border-[#A9A3F5] bg-[#DCD9FF] font-semibold text-[#5146A5]'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  {page}
+                </button>
+              );
+            })}
+
+            {/* Next */}
             <button
               type="button"
               onClick={() =>
@@ -345,10 +447,11 @@ export default function RecentTransactions({
               }
               disabled={currentPage === totalPages}
               aria-label="Halaman berikutnya"
-              className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={18} />
             </button>
+
           </div>
         )}
       </div>

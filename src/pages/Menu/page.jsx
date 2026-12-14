@@ -7,7 +7,7 @@ import { useNotification } from '../../context/NotificationContext';
 import MenuTable from './components/MenuTable.jsx';
 import MenuModal from './components/MenuModal.jsx';
 import RecipeModal from './components/RecipeModal.jsx';
-
+import MenuFilter from './components/MenuFilter.jsx';
 
 const CATEGORIES = [
   'Non Kopi',
@@ -23,7 +23,6 @@ const CATEGORIES = [
   'Basreng & Camilan',
 ];
 
-
 const EMPTY_FORM = {
   nama_menu: '',
   kategori: 'Non Kopi',
@@ -32,7 +31,7 @@ const EMPTY_FORM = {
   gambar: '',
 };
 
-const IMAGE_BASE_URL = 'http://localhost:5000';
+const IMAGE_BASE_URL = 'https://backendred-scan-production.up.railway.app';
 
 const getImageUrl = (gambar) => {
   if (!gambar) return '';
@@ -53,12 +52,17 @@ export default function Menu() {
 
   const [menuData, setMenuData] = useState([]);
 
+  // STATE PENCARIAN DAN FILTER
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState('Semua');
+  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
 
+  // STATE DATA
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
+  // STATE MODAL MENU
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [formData, setFormData] = useState({ ...EMPTY_FORM });
@@ -78,6 +82,7 @@ export default function Menu() {
   // ==========================================
   // MENGAMBIL DAFTAR MENU
   // ==========================================
+
   const fetchMenu = async () => {
     try {
       setErrorMessage('');
@@ -101,27 +106,62 @@ export default function Menu() {
   }, []);
 
   // ==========================================
-  // PENCARIAN DAN FILTER KATEGORI
+  // PENCARIAN DAN FILTER MENU
   // ==========================================
+
   const filteredMenu = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
     return menuData.filter((item) => {
+      const namaMenu = String(item.nama_menu || '').toLowerCase();
+      const harga = Number(item.harga) || 0;
+
+      const matchesSearch = namaMenu.includes(query);
+
       const matchesCategory =
-        activeCategory === 'Semua' ||
-        item.kategori === activeCategory;
+        selectedCategories.length === 0 ||
+        selectedCategories.includes(item.kategori);
 
-      const matchesSearch = String(item.nama_menu || '')
-        .toLowerCase()
-        .includes(query);
+      const matchesMinPrice =
+        minPrice === '' || harga >= Number(minPrice);
 
-      return matchesCategory && matchesSearch;
+      const matchesMaxPrice =
+        maxPrice === '' || harga <= Number(maxPrice);
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesMinPrice &&
+        matchesMaxPrice
+      );
     });
-  }, [menuData, searchQuery, activeCategory]);
+  }, [
+    menuData,
+    searchQuery,
+    selectedCategories,
+    minPrice,
+    maxPrice,
+  ]);
+
+  // ==========================================
+  // RESET FILTER
+  // ==========================================
+
+  const handleResetFilter = () => {
+    setSelectedCategories([]);
+    setMinPrice('');
+    setMaxPrice('');
+  };
+
+  const activeFilterCount =
+    selectedCategories.length +
+    (minPrice !== '' ? 1 : 0) +
+    (maxPrice !== '' ? 1 : 0);
 
   // ==========================================
   // TAMBAH MENU
   // ==========================================
+
   const handleOpenAdd = () => {
     setEditItem(null);
     setFormData({ ...EMPTY_FORM });
@@ -133,6 +173,7 @@ export default function Menu() {
   // ==========================================
   // EDIT MENU
   // ==========================================
+
   const handleOpenEdit = (item) => {
     setEditItem(item);
 
@@ -157,6 +198,7 @@ export default function Menu() {
   // ==========================================
   // TUTUP MODAL MENU
   // ==========================================
+
   const handleCloseModal = () => {
     if (isSaving) return;
 
@@ -170,6 +212,7 @@ export default function Menu() {
   // ==========================================
   // SIMPAN MENU
   // ==========================================
+
   const handleSave = async (e) => {
     e.preventDefault();
 
@@ -256,6 +299,7 @@ export default function Menu() {
   // ==========================================
   // HAPUS MENU
   // ==========================================
+
   const handleDelete = async (item) => {
     const isConfirmed = await confirm({
       title: 'Hapus Menu?',
@@ -294,6 +338,7 @@ export default function Menu() {
   // ==========================================
   // MEMBUKA ATUR RESEP
   // ==========================================
+
   const handleOpenRecipe = async (item) => {
     setSelectedRecipeMenu(item);
     setRecipeBahan([]);
@@ -327,6 +372,7 @@ export default function Menu() {
   // ==========================================
   // MENYIMPAN RESEP
   // ==========================================
+
   const handleSaveRecipe = async (items) => {
     if (!selectedRecipeMenu) return;
 
@@ -365,6 +411,7 @@ export default function Menu() {
   // ==========================================
   // MENUTUP ATUR RESEP
   // ==========================================
+
   const handleCloseRecipe = () => {
     if (isRecipeSaving) return;
 
@@ -377,11 +424,13 @@ export default function Menu() {
   // ==========================================
   // TAMPILAN
   // ==========================================
+
   return (
     <div className="box-border flex h-full min-h-0 w-full min-w-0 flex-col gap-4">
 
       {/* RINGKASAN MENU */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
         <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
             Total Menu
@@ -409,11 +458,14 @@ export default function Menu() {
             Kategori yang memiliki menu
           </p>
         </div>
+
       </div>
 
       {/* PENCARIAN, FILTER, DAN TOMBOL TAMBAH */}
       <div className="flex flex-col gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+
         <div className="flex flex-col gap-3 sm:flex-row">
+
           <input
             type="text"
             value={searchQuery}
@@ -422,32 +474,65 @@ export default function Menu() {
             className="min-w-0 flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#402719]"
           />
 
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="rounded-xl bg-[#402719] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2F1D13]"
-          >
-            + Tambah Menu
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+
+            <MenuFilter
+              categories={CATEGORIES}
+              selectedCategories={selectedCategories}
+              onCategoriesChange={setSelectedCategories}
+              minPrice={minPrice}
+              maxPrice={maxPrice}
+              onMinPriceChange={setMinPrice}
+              onMaxPriceChange={setMaxPrice}
+              onReset={handleResetFilter}
+              activeFilterCount={activeFilterCount}
+            />
+
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="rounded-xl bg-[#402719] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2F1D13]"
+            >
+              + Tambah Menu
+            </button>
+
+          </div>
         </div>
 
-        {/* FILTER KATEGORI */}
-        <div className="flex flex-wrap gap-2">
-          {['Semua', ...CATEGORIES].map((category) => (
-            <button
-              key={category}
-              type="button"
-              onClick={() => setActiveCategory(category)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                activeCategory === category
-                  ? 'bg-[#402719] text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
+        {/* FILTER AKTIF */}
+        {(selectedCategories.length > 0 ||
+          minPrice !== '' ||
+          maxPrice !== '') && (
+          <div className="flex flex-wrap items-center gap-2">
+
+            <span className="text-xs text-gray-500">
+              Filter aktif:
+            </span>
+
+            {selectedCategories.map((category) => (
+              <span
+                key={category}
+                className="rounded-full bg-orange-50 px-3 py-1 text-xs font-medium text-[#402719]"
+              >
+                {category}
+              </span>
+            ))}
+
+            {minPrice !== '' && (
+              <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-medium text-[#402719]">
+                Min. Rp {Number(minPrice).toLocaleString('id-ID')}
+              </span>
+            )}
+
+            {maxPrice !== '' && (
+              <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-medium text-[#402719]">
+                Maks. Rp {Number(maxPrice).toLocaleString('id-ID')}
+              </span>
+            )}
+
+          </div>
+        )}
+
       </div>
 
       {/* TABEL MENU */}
@@ -457,7 +542,10 @@ export default function Menu() {
         </div>
       ) : errorMessage ? (
         <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-center">
-          <p className="text-sm text-red-600">{errorMessage}</p>
+
+          <p className="text-sm text-red-600">
+            {errorMessage}
+          </p>
 
           <button
             type="button"
@@ -469,6 +557,7 @@ export default function Menu() {
           >
             Coba Lagi
           </button>
+
         </div>
       ) : (
         <MenuTable
@@ -505,6 +594,7 @@ export default function Menu() {
         onClose={handleCloseRecipe}
         onSave={handleSaveRecipe}
       />
+
     </div>
   );
 }
